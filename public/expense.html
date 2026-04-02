@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Monthly Expense Entry</title>
+    <link rel="stylesheet" href="/css/layout.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-header">
+        <div class="header-left">
+          <img src="/img/logo.jpeg" alt="Office Logo" class="logo-left" />
+        </div>
+        <div class="header-center">
+          <img src="/img/logo_mid.jpeg" alt="Office Emblem" class="logo-center" />
+        </div>
+        <div class="header-right">
+          <div class="title-en">Bridge Progress Management System</div>
+          <div class="title-hi">पुल प्रगति प्रबंधन प्रणाली</div>
+        </div>
+      </header>
+
+      <div class="app-main">
+        <aside class="sidebar">
+          <div>
+            <div class="sidebar-title">Navigation</div>
+            <ul class="nav-list">
+              <li>
+                <a href="/" class="nav-link">
+                  <span class="icon">🏠</span>
+                  <span>Dashboard</span>
+                </a>
+              </li>
+              <li>
+                <a href="/add-bridge.html" class="nav-link">
+                  <span class="icon">➕</span>
+                  <span>Add Bridge</span>
+                </a>
+              </li>
+              <li>
+                <a href="/expense.html" class="nav-link active">
+                  <span class="icon">💰</span>
+                  <span>Monthly Expense</span>
+                </a>
+              </li>
+              <li>
+                <a href="/progress.html" class="nav-link">
+                  <span class="icon">📈</span>
+                  <span>Bridge Progress</span>
+                </a>
+              </li>
+              <li>
+                <a href="/district.html" class="nav-link">
+                  <span class="icon">📊</span>
+                  <span>District Dashboard</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </aside>
+
+        <main class="main-content">
+          <div class="page-title">Monthly Expense Entry</div>
+          <div class="page-subtitle">
+            Capture monthly expenditure for a specific bridge and financial year.
+          </div>
+
+          <section class="card">
+            <div class="card-title">Expense Details</div>
+            <form id="expense-form">
+              <div class="form-field">
+                <label for="code">Bridge Code</label>
+                <input id="code" name="code" required />
+              </div>
+              <div class="form-field">
+                <label for="year">Year</label>
+                <input id="year" name="year" type="number" required />
+              </div>
+              <div class="form-field">
+                <label for="april">April</label>
+                <input id="april" name="april" type="number" step="0.01" />
+              </div>
+              <div class="form-field">
+                <label for="may">May</label>
+                <input id="may" name="may" type="number" step="0.01" />
+              </div>
+              <div class="form-field">
+                <label for="june">June</label>
+                <input id="june" name="june" type="number" step="0.01" />
+              </div>
+            </form>
+            <div class="form-actions">
+              <button class="btn" id="save-expense-btn" type="button">
+                💾 Save Expense
+              </button>
+            </div>
+            <p class="muted" id="expense-status"></p>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      async function addExpense() {
+        const status = document.getElementById("expense-status");
+        status.textContent = "";
+
+        const payload = {
+          code: document.getElementById("code").value.trim(),
+          year: document.getElementById("year").value.trim(),
+          april: document.getElementById("april").value || 0,
+          may: document.getElementById("may").value || 0,
+          june: document.getElementById("june").value || 0,
+        };
+
+        if (!payload.code || !payload.year) {
+          status.textContent = "Please fill required fields (code, year).";
+          return;
+        }
+
+        try {
+          const res = await fetch("/addExpense", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const txt = await res.text();
+          if (!res.ok) throw new Error(txt || "Failed to add expense");
+          status.textContent = "Expense saved successfully.";
+          document.getElementById("expense-form").reset();
+        } catch (err) {
+          console.error(err);
+          status.textContent = "Error while saving expense.";
+        }
+      }
+
+      document
+        .getElementById("save-expense-btn")
+        .addEventListener("click", addExpense);
+    </script>
+  </body>
+</html>
+

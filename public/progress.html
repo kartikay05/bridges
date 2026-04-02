@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bridge Progress</title>
+    <link rel="stylesheet" href="/css/layout.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-header">
+        <div class="header-left">
+          <img src="/img/logo.jpeg" alt="Office Logo" class="logo-left" />
+        </div>
+        <div class="header-center">
+          <img src="/img/logo_mid.jpeg" alt="Office Emblem" class="logo-center" />
+        </div>
+        <div class="header-right">
+          <div class="title-en">Bridge Progress Management System</div>
+          <div class="title-hi">पुल प्रगति प्रबंधन प्रणाली</div>
+        </div>
+      </header>
+
+      <div class="app-main">
+        <aside class="sidebar">
+          <div>
+            <div class="sidebar-title">Navigation</div>
+            <ul class="nav-list">
+              <li>
+                <a href="/" class="nav-link">
+                  <span class="icon">🏠</span>
+                  <span>Dashboard</span>
+                </a>
+              </li>
+              <li>
+                <a href="/add-bridge.html" class="nav-link">
+                  <span class="icon">➕</span>
+                  <span>Add Bridge</span>
+                </a>
+              </li>
+              <li>
+                <a href="/expense.html" class="nav-link">
+                  <span class="icon">💰</span>
+                  <span>Monthly Expense</span>
+                </a>
+              </li>
+              <li>
+                <a href="/progress.html" class="nav-link active">
+                  <span class="icon">📈</span>
+                  <span>Bridge Progress</span>
+                </a>
+              </li>
+              <li>
+                <a href="/district.html" class="nav-link">
+                  <span class="icon">📊</span>
+                  <span>District Dashboard</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </aside>
+
+        <main class="main-content">
+          <div class="page-title">Bridge Progress</div>
+          <div class="page-subtitle">
+            Check budget utilization and completion percentage for an individual bridge.
+          </div>
+
+          <section class="card">
+            <div class="card-header-row">
+              <div class="card-title">Search Bridge</div>
+            </div>
+            <form id="progress-form">
+              <div class="form-field">
+                <label for="code">Bridge Code</label>
+                <input id="code" name="code" required />
+              </div>
+            </form>
+            <div class="form-actions">
+              <button class="btn" id="load-progress-btn" type="button">
+                🔍 Check Progress
+              </button>
+            </div>
+          </section>
+
+          <section class="card" id="progress-card" style="display: none">
+            <div class="card-header-row">
+              <div class="card-title">Progress Summary</div>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label">Budget</div>
+                <div class="kpi-value" id="budget">0</div>
+                <div class="kpi-caption">Total sanctioned (₹)</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Spent</div>
+                <div class="kpi-value" id="spent">0</div>
+                <div class="kpi-caption">Total expenditure (₹)</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Remaining</div>
+                <div class="kpi-value" id="remaining">0</div>
+                <div class="kpi-caption">Balance available (₹)</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Completion %</div>
+                <div class="kpi-value" id="percent">0%</div>
+                <div class="kpi-caption">Budget utilization</div>
+              </div>
+            </div>
+
+            <canvas id="progress-chart"></canvas>
+          </section>
+
+          <p class="muted" id="progress-status"></p>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      let chart;
+
+      async function loadProgress() {
+        const status = document.getElementById("progress-status");
+        const card = document.getElementById("progress-card");
+        status.textContent = "";
+        card.style.display = "none";
+
+        const code = document.getElementById("code").value.trim();
+        if (!code) {
+          status.textContent = "Please enter bridge code.";
+          return;
+        }
+
+        try {
+          const res = await fetch("/progress/" + encodeURIComponent(code));
+          const data = await res.json();
+          if (!res.ok || !data || data.bridge_code === undefined) {
+            status.textContent = "Bridge not found or error fetching data.";
+            return;
+          }
+
+          document.getElementById("budget").innerText = data.budget;
+          document.getElementById("spent").innerText = data.spent;
+          document.getElementById("remaining").innerText = data.remaining;
+          document.getElementById("percent").innerText = data.percent + "%";
+
+          card.style.display = "block";
+
+          const ctx = document.getElementById("progress-chart");
+          if (chart) chart.destroy();
+          chart = new Chart(ctx, {
+            type: "bar",
+            data: {
+              labels: ["Budget", "Spent", "Remaining"],
+              datasets: [
+                {
+                  data: [data.budget, data.spent, data.remaining],
+                  backgroundColor: [
+                    "#1d4ed8",
+                    "#16a34a",
+                    "#f97316",
+                  ],
+                },
+              ],
+            },
+          });
+        } catch (err) {
+          console.error(err);
+          status.textContent = "Error loading progress.";
+        }
+      }
+
+      document
+        .getElementById("load-progress-btn")
+        .addEventListener("click", loadProgress);
+    </script>
+  </body>
+</html>
+

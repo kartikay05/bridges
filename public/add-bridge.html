@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Add Bridge</title>
+    <link rel="stylesheet" href="/css/layout.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-header">
+        <div class="header-left">
+          <img src="/img/logo.jpeg" alt="Office Logo" class="logo-left" />
+        </div>
+        <div class="header-center">
+          <img src="/img/logo_mid.jpeg" alt="Office Emblem" class="logo-center" />
+        </div>
+        <div class="header-right">
+          <div class="title-en">Bridge Progress Management System</div>
+          <div class="title-hi">पुल प्रगति प्रबंधन प्रणाली</div>
+        </div>
+      </header>
+
+      <div class="app-main">
+        <aside class="sidebar">
+          <div>
+            <div class="sidebar-title">Navigation</div>
+            <ul class="nav-list">
+              <li>
+                <a href="/" class="nav-link">
+                  <span class="icon">🏠</span>
+                  <span>Dashboard</span>
+                </a>
+              </li>
+              <li>
+                <a href="/add-bridge.html" class="nav-link active">
+                  <span class="icon">➕</span>
+                  <span>Add Bridge</span>
+                </a>
+              </li>
+              <li>
+                <a href="/expense.html" class="nav-link">
+                  <span class="icon">💰</span>
+                  <span>Monthly Expense</span>
+                </a>
+              </li>
+              <li>
+                <a href="/progress.html" class="nav-link">
+                  <span class="icon">📈</span>
+                  <span>Bridge Progress</span>
+                </a>
+              </li>
+              <li>
+                <a href="/district.html" class="nav-link">
+                  <span class="icon">📊</span>
+                  <span>District Dashboard</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </aside>
+
+        <main class="main-content">
+          <div class="page-title">Add Bridge</div>
+          <div class="page-subtitle">
+            Register a new bridge with basic details and initial budget.
+          </div>
+
+          <section class="card">
+            <div class="card-title">Bridge Details</div>
+            <form id="bridge-form">
+              <div class="form-field">
+                <label for="code">Bridge Code</label>
+                <input id="code" name="code" required />
+              </div>
+              <div class="form-field">
+                <label for="district">District</label>
+                <input id="district" name="district" required />
+              </div>
+              <div class="form-field">
+                <label for="janpad">Janpad</label>
+                <input id="janpad" name="janpad" />
+              </div>
+              <div class="form-field">
+                <label for="scheme">Scheme</label>
+                <input id="scheme" name="scheme" />
+              </div>
+              <div class="form-field">
+                <label for="budget">Initial Budget (₹)</label>
+                <input
+                  id="budget"
+                  name="budget"
+                  type="number"
+                  step="0.01"
+                  required
+                />
+              </div>
+            </form>
+            <div class="form-actions">
+              <button class="btn" id="save-btn" type="button">
+                💾 Save Bridge
+              </button>
+            </div>
+            <p class="muted" id="status-text"></p>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      async function addBridge() {
+        const status = document.getElementById("status-text");
+        status.textContent = "";
+
+        const payload = {
+          code: document.getElementById("code").value.trim(),
+          district: document.getElementById("district").value.trim(),
+          janpad: document.getElementById("janpad").value.trim(),
+          scheme: document.getElementById("scheme").value.trim(),
+          budget: document.getElementById("budget").value.trim(),
+        };
+
+        if (!payload.code || !payload.district || !payload.budget) {
+          status.textContent = "Please fill required fields (code, district, budget).";
+          return;
+        }
+
+        try {
+          const res = await fetch("/addBridge", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const txt = await res.text();
+          if (!res.ok) throw new Error(txt || "Failed to add bridge");
+          status.textContent = "Bridge added successfully.";
+          document.getElementById("bridge-form").reset();
+        } catch (err) {
+          console.error(err);
+          status.textContent = "Error while saving bridge.";
+        }
+      }
+
+      document
+        .getElementById("save-btn")
+        .addEventListener("click", addBridge);
+    </script>
+  </body>
+</html>
+

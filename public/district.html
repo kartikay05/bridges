@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>District Dashboard</title>
+    <link rel="stylesheet" href="/css/layout.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-header">
+        <div class="header-left">
+          <img src="/img/logo.jpeg" alt="Office Logo" class="logo-left" />
+        </div>
+        <div class="header-center">
+          <img src="/img/logo_mid.jpeg" alt="Office Emblem" class="logo-center" />
+        </div>
+        <div class="header-right">
+          <div class="title-en">Bridge Progress Management System</div>
+          <div class="title-hi">पुल प्रगति प्रबंधन प्रणाली</div>
+        </div>
+      </header>
+
+      <div class="app-main">
+        <aside class="sidebar">
+          <div>
+            <div class="sidebar-title">Navigation</div>
+            <ul class="nav-list">
+              <li>
+                <a href="/" class="nav-link">
+                  <span class="icon">🏠</span>
+                  <span>Dashboard</span>
+                </a>
+              </li>
+              <li>
+                <a href="/add-bridge.html" class="nav-link">
+                  <span class="icon">➕</span>
+                  <span>Add Bridge</span>
+                </a>
+              </li>
+              <li>
+                <a href="/expense.html" class="nav-link">
+                  <span class="icon">💰</span>
+                  <span>Monthly Expense</span>
+                </a>
+              </li>
+              <li>
+                <a href="/progress.html" class="nav-link">
+                  <span class="icon">📈</span>
+                  <span>Bridge Progress</span>
+                </a>
+              </li>
+              <li>
+                <a href="/district.html" class="nav-link active">
+                  <span class="icon">📊</span>
+                  <span>District Dashboard</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </aside>
+
+        <main class="main-content">
+          <div class="page-title">District Dashboard</div>
+          <div class="page-subtitle">
+            Get a consolidated view of budget utilization for a district.
+          </div>
+
+          <section class="card">
+            <div class="card-header-row">
+              <div class="card-title">Select District</div>
+            </div>
+            <form id="district-form">
+              <div class="form-field">
+                <label for="district">District</label>
+                <input
+                  id="district"
+                  name="district"
+                  placeholder="Enter district name"
+                  required
+                />
+              </div>
+            </form>
+            <div class="form-actions">
+              <button class="btn" id="load-district-btn" type="button">
+                🔍 Load Dashboard
+              </button>
+            </div>
+          </section>
+
+          <section class="card" id="district-card" style="display: none">
+            <div class="card-header-row">
+              <div class="card-title">District Summary</div>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label">Total Bridges</div>
+                <div class="kpi-value" id="total-bridges">0</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Total Budget</div>
+                <div class="kpi-value" id="total-budget">0</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Total Spent</div>
+                <div class="kpi-value" id="total-spent">0</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Completion %</div>
+                <div class="kpi-value" id="district-percent">0%</div>
+              </div>
+            </div>
+
+            <canvas id="dchart"></canvas>
+          </section>
+
+          <p class="muted" id="district-status"></p>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      let dChart;
+
+      async function loadDistrict() {
+        const status = document.getElementById("district-status");
+        const card = document.getElementById("district-card");
+        status.textContent = "";
+        card.style.display = "none";
+
+        const name = document.getElementById("district").value.trim();
+        if (!name) {
+          status.textContent = "Please enter a district.";
+          return;
+        }
+
+        try {
+          const res = await fetch("/district/" + encodeURIComponent(name));
+          const d = await res.json();
+          if (!res.ok || d.message) {
+            status.textContent = d.message || "No data for this district.";
+            return;
+          }
+
+          document.getElementById("total-bridges").innerText =
+            d.total_bridges;
+          document.getElementById("total-budget").innerText =
+            d.total_budget;
+          document.getElementById("total-spent").innerText =
+            d.total_spent;
+          document.getElementById("district-percent").innerText =
+            d.percent + "%";
+
+          card.style.display = "block";
+
+          const ctx = document.getElementById("dchart");
+          if (dChart) dChart.destroy();
+          dChart = new Chart(ctx, {
+            type: "pie",
+            data: {
+              labels: ["Spent", "Remaining"],
+              datasets: [
+                {
+                  data: [d.total_spent, d.remaining],
+                  backgroundColor: ["#16a34a", "#f97316"],
+                },
+              ],
+            },
+          });
+        } catch (err) {
+          console.error(err);
+          status.textContent = "Error loading district dashboard.";
+        }
+      }
+
+      document
+        .getElementById("load-district-btn")
+        .addEventListener("click", loadDistrict);
+    </script>
+  </body>
+</html>
+
